@@ -1,3 +1,4 @@
+import { get } from '@vercel/blob'
 import PptxGenJS from 'pptxgenjs'
 import { eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
@@ -95,16 +96,29 @@ export async function GET(_request: Request, { params }: RouteContext) {
   let portraitDimensions: { width: number; height: number } | null = null
   if (portfolio.photoPath) {
     try {
-      const photoUrl = new URL(portfolio.photoPath)
-      if (photoUrl.protocol === 'https:' && photoUrl.hostname.endsWith('.public.blob.vercel-storage.com')) {
-        const response = await fetch(photoUrl, { cache: 'no-store' })
-        const contentType = response.headers.get('content-type')?.toLowerCase()
-        const bytes = Buffer.from(await response.arrayBuffer())
-        if (response.ok && bytes.byteLength <= 8 * 1024 * 1024 && contentType && /^image\/(jpeg|png)$/.test(contentType)) {
-          portraitDimensions = getImageDimensions(bytes, contentType)
-          if (portraitDimensions?.width && portraitDimensions.height) {
-            portraitData = `data:${contentType};base64,${bytes.toString('base64')}`
-          }
+      const isPrivatePortfolioPhoto = /^candidate-portraits\/[a-zA-Z0-9._-]+$/.test(portfolio.photoPath)
+      let bytes: Buffer | undefined
+      let contentType: string | undefined
+
+      if (isPrivatePortfolioPhoto) {
+        const result = await get(portfolio.photoPath, { access: 'private' })
+        if (result?.statusCode === 200) {
+          bytes = Buffer.from(await new Response(result.stream).arrayBuffer())
+          contentType = result.blob.contentType.toLowerCase()
+        }
+      } else {
+        const photoUrl = new URL(portfolio.photoPath)
+        if (photoUrl.protocol === 'https:' && photoUrl.hostname.endsWith('.public.blob.vercel-storage.com')) {
+          const response = await fetch(photoUrl, { cache: 'no-store' })
+          contentType = response.headers.get('content-type')?.toLowerCase()
+          if (response.ok) bytes = Buffer.from(await response.arrayBuffer())
+        }
+      }
+
+      if (bytes && bytes.byteLength <= 8 * 1024 * 1024 && contentType && /^image\/(jpeg|png)$/.test(contentType)) {
+        portraitDimensions = getImageDimensions(bytes, contentType)
+        if (portraitDimensions?.width && portraitDimensions.height) {
+          portraitData = `data:${contentType};base64,${bytes.toString('base64')}`
         }
       }
     } catch {

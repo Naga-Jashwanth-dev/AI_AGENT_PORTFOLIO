@@ -8,6 +8,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import {
+  addPrivatePortfolioPhotoReference,
   addPrivateUploadReference,
   captureBackupUploads,
   collectPublicUploadReferences,
@@ -266,6 +267,7 @@ async function buildArchive(): Promise<DataBackupArchive> {
 
   const uploadReferences = new Map<string, BackupUploadReference>()
   for (const profile of profiles) addPrivateUploadReference(uploadReferences, profile.profileImagePath)
+  for (const portfolio of portfolioRows) addPrivatePortfolioPhotoReference(uploadReferences, portfolio.photoPath)
   collectPublicUploadReferences(messages.map((message) => message.content), uploadReferences)
   collectPublicUploadReferences(activities.map((activity) => activity.details), uploadReferences)
   collectPublicUploadReferences(shares.map((share) => share.messages), uploadReferences)

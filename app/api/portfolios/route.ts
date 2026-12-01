@@ -92,7 +92,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  let uploadedPhotoUrl: string | undefined
+  let uploadedPhotoPath: string | undefined
   let portfolioCreated = false
   let reservationToRelease: { userId: string; periodStart: string } | null = null
   try {
@@ -203,11 +203,11 @@ export async function POST(request: Request) {
     const slug = randomBytes(7).toString('hex')
     const extension = portrait.type === 'image/png' ? 'png' : portrait.type === 'image/webp' ? 'webp' : 'jpg'
     const blob = await put(`candidate-portraits/${slug}.${extension}`, portrait, {
-      access: 'public',
+      access: 'private',
       addRandomSuffix: true,
       contentType: portrait.type,
     })
-    uploadedPhotoUrl = blob.url
+    uploadedPhotoPath = blob.pathname
 
     const [saved] = await db.insert(portfolios).values({
       ownerUserId,
@@ -231,7 +231,7 @@ export async function POST(request: Request) {
         })),
         { title: 'Complete uploaded resume', evidence: resumeText, kind: 'resume-source' as const },
       ],
-      photoPath: blob.url,
+      photoPath: blob.pathname,
       published: true,
     }).returning({ id: portfolios.id, slug: portfolios.slug })
     portfolioCreated = true
@@ -253,7 +253,7 @@ export async function POST(request: Request) {
     const publicUrl = getPublicPortfolioUrl(saved.slug, request.url, process.env.VERCEL_PROJECT_PRODUCTION_URL)
     return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, portfolioTemplate: selectedTemplate.code, slug: saved.slug, published: true, publicUrl, generationMode } }, { status: 201 })
   } catch (error) {
-    if (!portfolioCreated && uploadedPhotoUrl) await del(uploadedPhotoUrl).catch(() => undefined)
+    if (!portfolioCreated && uploadedPhotoPath) await del(uploadedPhotoPath).catch(() => undefined)
     if (!portfolioCreated && reservationToRelease) {
       try {
         await releaseMonthlyUsage(reservationToRelease.userId, 'portfolio_generations', reservationToRelease.periodStart)

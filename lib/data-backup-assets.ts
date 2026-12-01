@@ -56,6 +56,12 @@ export function addPrivateUploadReference(references: Map<string, BackupUploadRe
   references.set(sourceKey, { sourceKey, access: 'private', source: pathname })
 }
 
+export function addPrivatePortfolioPhotoReference(references: Map<string, BackupUploadReference>, pathname: string | null | undefined) {
+  if (!pathname || !/^candidate-portraits\/[a-zA-Z0-9._-]+$/.test(pathname)) return
+  const sourceKey = `private-portfolio:${pathname}`
+  references.set(sourceKey, { sourceKey, access: 'private', source: pathname })
+}
+
 export function collectPublicUploadReferences(value: unknown, references: Map<string, BackupUploadReference>) {
   if (typeof value === 'string') {
     for (const candidate of value.match(blobUrlPattern) ?? []) {
@@ -105,9 +111,13 @@ export async function captureBackupUploads(references: BackupUploadReference[]):
     let bytes: Buffer
     let contentType: string
     if (reference.access === 'private') {
-      if (!profileImageStoreId || !hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for backup.')
-      const result = await get(reference.source, { access: 'private', storeId: profileImageStoreId })
-      if (!result || result.statusCode !== 200) throw new Error('A referenced profile image is unavailable.')
+      const isPortfolioPhoto = reference.sourceKey.startsWith('private-portfolio:')
+      if (!isPortfolioPhoto && (!profileImageStoreId || !hasProfileBlobCredentials)) throw new Error('Private profile image storage is not configured for backup.')
+      const result = await get(reference.source, {
+        access: 'private',
+        ...(!isPortfolioPhoto && profileImageStoreId ? { storeId: profileImageStoreId } : {}),
+      })
+      if (!result || result.statusCode !== 200) throw new Error(isPortfolioPhoto ? 'A referenced portfolio photo is unavailable.' : 'A referenced profile image is unavailable.')
       bytes = await streamToBuffer(result.stream, maxTotalUploadBytes - totalBytes)
       contentType = result.blob.contentType
     } else {
@@ -145,6 +155,21 @@ export async function restoreBackupUploads(
     if (!bytes.byteLength || bytes.byteLength > maxSingleUploadBytes) throw new Error('An uploaded file in the backup is invalid or oversized.')
 
     if (upload.access === 'private') {
+      if (upload.sourceKey.startsWith('private-portfolio:')) {
+        const originalPath = upload.sourceKey.slice('private-portfolio:'.length)
+        const filename = originalPath.split('/').pop()
+        if (!filename) continue
+        const extension = filename.match(/\.[a-zA-Z0-9]{1,8}$/)?.[0] ?? ''
+        const pathname = `candidate-portraits/${randomUUID()}${extension}`
+        await put(pathname, bytes, {
+          access: 'private',
+          addRandomSuffix: false,
+          contentType: upload.contentType,
+        })
+        restored.set(upload.sourceKey, { access: 'private', pathname })
+        continue
+      }
+
       if (!profileImageStoreId || !hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for restore.')
       const originalPath = upload.sourceKey.slice('private:'.length)
       const [, sourceUserId, filename] = originalPath.split('/')
@@ -180,7 +205,10 @@ export async function restoreBackupUploads(
 
 export async function deleteRestoredBackupUploads(uploads: Map<string, RestoredBackupUpload>) {
   await Promise.all([...uploads.values()].map((upload) => {
-    if (upload.access === 'private') return del(upload.pathname, { storeId: profileImageStoreId }).catch(() => undefined)
+    if (upload.access === 'private') {
+      const options = upload.pathname.startsWith('profile-images/') && profileImageStoreId ? { storeId: profileImageStoreId } : undefined
+      return del(upload.pathname, options).catch(() => undefined)
+    }
     if (upload.access === 'public' && upload.url) return del(upload.url).catch(() => undefined)
     return Promise.resolve()
   }))
@@ -189,6 +217,9 @@ export async function deleteRestoredBackupUploads(uploads: Map<string, RestoredB
 export function remapBackupReference(value: string, uploads: Map<string, RestoredBackupUpload>) {
   if (value.startsWith('profile-images/')) {
     return uploads.get(`private:${value}`)?.pathname ?? value
+  }
+  if (value.startsWith('candidate-portraits/')) {
+    return uploads.get(`private-portfolio:${value}`)?.pathname ?? value
   }
 
   return value.replace(blobUrlPattern, (candidate) => {
