@@ -243,7 +243,7 @@ export async function POST(request: Request) {
     })
     messagePersisted = true
 
-    await Promise.all([
+    const activityResults = await Promise.allSettled([
       recordAgentActivity({
         userId,
         conversationId: saved.conversationId,
@@ -269,6 +269,10 @@ export async function POST(request: Request) {
         details: { format, filename: generatedDocument.filename, fileUrl: documentUrl },
       }),
     ])
+    const failedActivityCount = activityResults.filter((result) => result.status === 'rejected').length
+    if (failedActivityCount > 0) {
+      console.error('Document saved, but some activity events could not be recorded:', { failedActivityCount })
+    }
 
     return NextResponse.json({ ...saved, content })
   } catch (error) {
