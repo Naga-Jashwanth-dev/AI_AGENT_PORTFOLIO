@@ -175,3 +175,14 @@ CREATE TABLE IF NOT EXISTS membership_usage (
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, period_start, metric)
 );
+
+INSERT INTO membership_plans (
+  code, display_name, description, monthly_price, yearly_price, currency,
+  monthly_chat_limit, monthly_portfolio_limit, monthly_document_limit,
+  monthly_image_limit, monthly_resume_limit, allow_chat_access,
+  allow_portfolio_builder, allow_document_analysis, allow_image_generation,
+  allow_file_uploads, allow_advanced_models, allow_agent_tools
+) VALUES (
+  'FREE', 'Free', 'Try AI chat and create one portfolio each month.', NULL, NULL, 'INR',
+  20, 1, 0, 0, 0, true, true, false, false, false, false, false
+) ON CONFLICT (code) DO NOTHING;
