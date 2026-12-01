@@ -897,8 +897,8 @@
 .login-terms-consent label { cursor:pointer; }
 .login-terms-consent button { padding:0; border:0; background:transparent; color:var(--login-accent); font:inherit; font-weight:650; text-align:left; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .login-terms-consent button:focus-visible,.terms-dialog-close:focus-visible { outline:2px solid var(--login-accent); outline-offset:3px; }
-.login-auth-submit { width:100%; min-height:46px; border-radius:9px; background-color:#2563eb; color:#fff; }
-.login-auth-submit:hover:not(:disabled) { background-color:#1d4ed8; }
+.login-auth-submit { width:100%; min-height:46px; border-radius:9px; background-color:#7dd3fc; color:#082f49; }
+.login-auth-submit:hover:not(:disabled) { background-color:#38bdf8; }
 .terms-dialog:not([open]) { display:none; }
 .terms-dialog { display:flex; flex-direction:column; width:min(680px,calc(100% - 32px)); max-height:min(84dvh,760px); padding:0; overflow:hidden; color:var(--login-text); border:1px solid var(--login-border); border-radius:16px; background:var(--login-surface); box-shadow:0 24px 70px rgb(20 32 50 / 24%); }
 .terms-dialog::backdrop { background:rgb(12 18 29 / 60%); backdrop-filter:blur(3px); }
