@@ -623,7 +623,7 @@
 .portfolio-source-details { overflow:hidden; border:1px solid #d4ded4; border-radius:10px; background:#fcfcf8; }
 .portfolio-source-details summary { padding:15px 18px; color:var(--portfolio-ink); cursor:pointer; font-size:12px; font-weight:700; }
 .portfolio-source-note { margin:0; padding:0 18px 12px; color:var(--portfolio-muted); font-size:10px; line-height:1.6; }
-.portfolio-source-details pre { max-height:620px; overflow:auto; margin:0; padding:18px; color:#3e5558; border-top:1px solid var(--portfolio-line); font-family:Arial,Helvetica,sans-serif; font-size:11px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+.portfolio-source-details pre { margin:0; padding:18px; color:#3e5558; border-top:1px solid var(--portfolio-line); font-family:Arial,Helvetica,sans-serif; font-size:11px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
 .portfolio-footer { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; padding:24px 0 32px; border-top:1px solid var(--portfolio-line); color:var(--portfolio-muted); font-size:9px; letter-spacing:.1em; }
 .portfolio-footer-brand { display:flex; flex-direction:column; gap:8px; }
 .portfolio-footer-brand>span:first-child { color:var(--portfolio-ink); font-weight:750; }

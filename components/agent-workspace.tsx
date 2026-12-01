@@ -607,7 +607,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               {portraitPreview && <img src={portraitPreview} alt="Your portrait" className="agent-preview-photo" />}
               <div className="agent-preview-content"><span className="agent-preview-label">PORTFOLIO PREVIEW</span><h2>{portfolio.name}</h2><p>{portfolio.title}{portfolio.location ? ` · ${portfolio.location}` : ''}</p><div className="agent-skill-row">{portfolio.skills.slice(0, 4).map((skill) => <span key={skill}>{skill}</span>)}</div></div>
             </div>
-            <div className="agent-published-note"><Globe2 size={15} /> Contact details appear on the public portfolio only when listed in your resume. The original resume file is not retained, and its extracted source text stays private.</div>
+            <div className="agent-published-note"><Globe2 size={15} /> Contact details appear on the public portfolio only when listed in your resume. The original resume file is not retained, and the complete extracted resume text appears on published portfolios.</div>
             {visibilityError && <p className="agent-error" role="alert">{visibilityError}</p>}
             {downloadError && <p className="agent-error" role="alert">{downloadError}</p>}
             <div className="agent-visibility-actions">
@@ -739,7 +739,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               }} aria-label="Upload a portrait image (JPG, PNG, or WebP, up to 1 MB)" disabled={!candidate} />
             </form>
             {error && <p className="agent-error" role="alert">{error}</p>}
-            <div className="agent-privacy"><span><FileText size={14} /> Your original resume file is not retained</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to 1 MB</span><span><Globe2 size={14} /> New portfolios are public; make them private anytime</span></div>
+            <div className="agent-privacy"><span><FileText size={14} /> Full extracted resume text is public when published</span><span><ImagePlus size={14} /> Resume up to 3 MB · portrait up to 1 MB</span><span><Globe2 size={14} /> New portfolios are public; make them private anytime</span></div>
             {loading && <div className="agent-processing"><LoaderCircle size={16} className="agent-spin" /> Creating your portfolio and shareable URL…</div>}
             <div className="agent-disclaimer">INFINITY CODERS AI creates candidate-owned portfolios. It doesn&apos;t rank candidates or make hiring decisions.</div>
             <LegalPolicyLinks className="agent-legal-links" />

@@ -35,6 +35,7 @@ export function PortfolioTemplate({ profile, layout }: { profile: Portfolio; lay
   const education = profile.education.filter((item) => [item.degree, item.school, item.dates].some((value) => value.trim()))
   const highlights = entries.filter((item) => (!item.kind || item.kind === 'highlight') && item.evidence.trim())
   const resumeSections = entries.filter((item) => item.kind === 'resume-section' && item.evidence.trim())
+  const resumeSource = entries.find((item) => item.kind === 'resume-source')?.evidence ?? ''
 
   const portfolioStyle = { '--portfolio-accent': profile.themeColor } as CSSProperties
 
@@ -137,6 +138,19 @@ export function PortfolioTemplate({ profile, layout }: { profile: Portfolio; lay
                 <div><h3>{item.degree || item.school || item.dates}</h3>{item.degree && item.school && <p>{item.school}</p>}</div>{item.dates && <span>{item.dates}</span>}
               </article>
             ))}
+          </div>
+        </section>
+      )}
+
+      {resumeSource && (
+        <section className="portfolio-section" aria-labelledby="portfolio-source-title">
+          <div className="portfolio-section-heading"><p>05 / SOURCE MATERIAL</p><h2 id="portfolio-source-title">Complete resume</h2></div>
+          <div className="portfolio-section-body">
+            <details className="portfolio-source-details" open>
+              <summary>Full extracted text</summary>
+              <p className="portfolio-source-note">This text is displayed publicly as provided in the uploaded resume.</p>
+              <pre>{resumeSource}</pre>
+            </details>
           </div>
         </section>
       )}

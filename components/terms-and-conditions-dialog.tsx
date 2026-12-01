@@ -60,7 +60,7 @@ const termsSections = [
       'New portfolios are published by default and accessible to anyone with the portfolio link.',
       'Owners can make a portfolio private at any time from the signed-in workspace.',
       'The original uploaded resume file is not retained after processing.',
-      'Extracted resume text is stored with the account record but is not shown on public portfolio pages.',
+      'The complete extracted resume text is shown on a published public portfolio. Review it for sensitive details before sharing; owners can make a portfolio private at any time.',
       'Users are responsible for reviewing their portfolio before making it public.',
     ],
   },

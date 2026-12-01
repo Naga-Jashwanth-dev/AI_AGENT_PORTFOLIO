@@ -28,10 +28,5 @@ export default async function PortfolioPage({ params }: Props) {
     .from(portfolioTemplates)
     .where(eq(portfolioTemplates.code, profile.portfolioTemplate))
     .limit(1)
-  const publicProfile = {
-    ...profile,
-    highlights: profile.highlights.filter((item) => item.kind !== 'resume-source'),
-  }
-
-  return <PortfolioTemplate profile={publicProfile} layout={template?.layout ?? 'editorial'} />
+  return <PortfolioTemplate profile={profile} layout={template?.layout ?? 'editorial'} />
 }
