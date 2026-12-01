@@ -6,6 +6,7 @@ import { desc, eq } from 'drizzle-orm'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-url'
+import { createPortfolioProfileFromResume } from '@/lib/portfolio-from-resume'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
@@ -38,6 +39,10 @@ const maxPortraitBytes = 1 * 1024 * 1024
 
 function isStructuredOutputShapeError(error: unknown) {
   return error instanceof Error && /generated json does not match the expected schema/i.test(error.message)
+}
+
+function isGatewayBillingError(error: unknown) {
+  return error instanceof Error && /AI Gateway requires a valid credit card on file/i.test(error.message)
 }
 
 async function generatePortfolioOutput(prompt: string, allowAdvancedModels: boolean) {
@@ -174,10 +179,19 @@ export async function POST(request: Request) {
       reservationToRelease = { userId: ownerUserId, periodStart: reservation.periodStart }
     }
 
-    const { output } = await generatePortfolioOutput(
-      prompt,
-      membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels),
-    )
+    let output: z.infer<typeof profileSchema> | undefined
+    let generationMode: 'ai' | 'resume-extraction' = 'ai'
+    try {
+      const generated = await generatePortfolioOutput(
+        prompt,
+        membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels),
+      )
+      output = generated.output
+    } catch (error) {
+      if (!isGatewayBillingError(error)) throw error
+      output = profileSchema.parse(createPortfolioProfileFromResume(resumeText))
+      generationMode = 'resume-extraction'
+    }
     if (!output) throw new Error('The portfolio could not be generated. Please try again.')
 
     const normalizedResumeText = resumeText.normalize('NFKC').replace(/https?:\/\//gi, '').replace(/\s+/g, '')
@@ -237,7 +251,7 @@ export async function POST(request: Request) {
     }
 
     const publicUrl = getPublicPortfolioUrl(saved.slug, request.url, process.env.VERCEL_PROJECT_PRODUCTION_URL)
-    return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, portfolioTemplate: selectedTemplate.code, slug: saved.slug, published: true, publicUrl } }, { status: 201 })
+    return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, portfolioTemplate: selectedTemplate.code, slug: saved.slug, published: true, publicUrl, generationMode } }, { status: 201 })
   } catch (error) {
     if (!portfolioCreated && uploadedPhotoUrl) await del(uploadedPhotoUrl).catch(() => undefined)
     if (!portfolioCreated && reservationToRelease) {
@@ -256,10 +270,9 @@ export async function POST(request: Request) {
       name: error instanceof Error ? error.name : 'UnknownError',
       message,
     })
-    const gatewayBillingRequired = /AI Gateway requires a valid credit card on file/i.test(message)
     return NextResponse.json({
-      error: gatewayBillingRequired
-        ? 'Portfolio generation is unavailable until AI Gateway billing is enabled for this team. Add a payment method in Vercel AI settings, then try again.'
+      error: isGatewayBillingError(error)
+        ? 'AI Gateway billing is unavailable, and the resume-only fallback could not complete. Please try again.'
         : 'I couldn’t finish your portfolio just now. Please try again.',
     }, { status: 500 })
   }

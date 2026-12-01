@@ -77,6 +77,7 @@ type Portfolio = {
   skills: string[]
   education: Array<{ degree: string; school: string; dates: string }>
   highlights: Array<{ title: string; evidence: string }>
+  generationMode?: 'ai' | 'resume-extraction'
 }
 
 const maxResumeBytes = 3 * 1024 * 1024
@@ -602,6 +603,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <p className="agent-eyebrow">{portfolio.published && portfolio.publicUrl ? 'PORTFOLIO PUBLISHED' : portfolio.published ? 'PORTFOLIO SAVED' : 'SAVED PRIVATELY'}</p>
             <h1>{portfolio.published && portfolio.publicUrl ? 'Your story, ready to share.' : portfolio.published ? 'Your portfolio is saved.' : 'Your portfolio is private.'}</h1>
             <p className="agent-success-copy">Your portfolio and extracted resume text are saved to your account. {portfolio.published && portfolio.publicUrl ? 'Anyone with the link can view your portfolio; you can make it private anytime.' : portfolio.published ? 'No public deployment URL is available in this session. Open the deployed app on its public domain to share this portfolio.' : 'Your portfolio is currently private and only you can view it.'}</p>
+            {portfolio.generationMode === 'resume-extraction' && <p className="agent-success-copy" role="status">AI Gateway billing was unavailable, so this portfolio was built directly from the information in your resume without AI.</p>}
             {portfolio.published && portfolio.publicUrl && <div className="agent-link-card">
               <div className="agent-link-icon"><Globe2 size={18} /></div>
               <div className="agent-link-copy"><span>YOUR PUBLIC PORTFOLIO</span><a href={portfolio.publicUrl} target="_blank" rel="noreferrer">{portfolio.publicUrl}</a></div>
