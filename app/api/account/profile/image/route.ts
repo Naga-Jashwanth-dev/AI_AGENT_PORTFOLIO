@@ -28,13 +28,13 @@ export async function GET(request: Request) {
   try {
     const profileImageStoreId = process.env.PROFILE_BLOB_STORE_ID?.trim()
     const hasProfileBlobCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())
-    if (!profileImageStoreId || !hasProfileBlobCredentials) {
+    if (!hasProfileBlobCredentials) {
       return new NextResponse('Private profile image storage is unavailable.', { status: 503 })
     }
 
     const result = await get(pathname, {
       access: 'private',
-      storeId: profileImageStoreId,
+      ...(profileImageStoreId ? { storeId: profileImageStoreId } : {}),
       ifNoneMatch: request.headers.get('if-none-match') ?? undefined,
     })
     if (!result) return new NextResponse('Not found.', { status: 404 })

@@ -117,7 +117,7 @@ export async function PUT(request: Request) {
   }
   const profileImageStoreId = process.env.PROFILE_BLOB_STORE_ID?.trim()
   const hasProfileBlobCredentials = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())
-  if (imageEntry instanceof File && (!profileImageStoreId || !hasProfileBlobCredentials)) {
+  if (imageEntry instanceof File && !hasProfileBlobCredentials) {
     return NextResponse.json({ error: 'Private profile image storage is unavailable. Please try again later.' }, { status: 503 })
   }
 
@@ -139,7 +139,7 @@ export async function PUT(request: Request) {
       const extension = profileImageTypes[imageEntry.type as keyof typeof profileImageTypes]
       const blob = await put(`profile-images/${userId}/${randomUUID()}.${extension}`, imageEntry, {
         access: 'private',
-        storeId: profileImageStoreId,
+        ...(profileImageStoreId ? { storeId: profileImageStoreId } : {}),
         addRandomSuffix: false,
         contentType: imageEntry.type,
       })
@@ -169,7 +169,7 @@ export async function PUT(request: Request) {
 
     if (uploadedPath && existingProfile?.profileImagePath) {
       try {
-        await del(existingProfile.profileImagePath, { storeId: profileImageStoreId })
+        await del(existingProfile.profileImagePath, profileImageStoreId ? { storeId: profileImageStoreId } : undefined)
       } catch (error) {
         console.error('Previous profile image could not be removed:', error)
       }
@@ -202,7 +202,7 @@ export async function PUT(request: Request) {
   } catch (error) {
     if (uploadedPath && !profileSaved) {
       try {
-        await del(uploadedPath, { storeId: profileImageStoreId })
+        await del(uploadedPath, profileImageStoreId ? { storeId: profileImageStoreId } : undefined)
       } catch (cleanupError) {
         console.error('New profile image could not be cleaned up:', cleanupError)
       }

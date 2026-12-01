@@ -112,7 +112,7 @@ export async function captureBackupUploads(references: BackupUploadReference[]):
     let contentType: string
     if (reference.access === 'private') {
       const isPortfolioPhoto = reference.sourceKey.startsWith('private-portfolio:')
-      if (!isPortfolioPhoto && (!profileImageStoreId || !hasProfileBlobCredentials)) throw new Error('Private profile image storage is not configured for backup.')
+      if (!isPortfolioPhoto && !hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for backup.')
       const result = await get(reference.source, {
         access: 'private',
         ...(!isPortfolioPhoto && profileImageStoreId ? { storeId: profileImageStoreId } : {}),
@@ -170,7 +170,7 @@ export async function restoreBackupUploads(
         continue
       }
 
-      if (!profileImageStoreId || !hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for restore.')
+      if (!hasProfileBlobCredentials) throw new Error('Private profile image storage is not configured for restore.')
       const originalPath = upload.sourceKey.slice('private:'.length)
       const [, sourceUserId, filename] = originalPath.split('/')
       const targetUserId = sourceToTargetUser.get(sourceUserId)
@@ -179,7 +179,7 @@ export async function restoreBackupUploads(
       const pathname = `profile-images/${targetUserId}/${randomUUID()}${extension}`
       await put(pathname, bytes, {
         access: 'private',
-        storeId: profileImageStoreId,
+        ...(profileImageStoreId ? { storeId: profileImageStoreId } : {}),
         addRandomSuffix: false,
         contentType: upload.contentType,
       })

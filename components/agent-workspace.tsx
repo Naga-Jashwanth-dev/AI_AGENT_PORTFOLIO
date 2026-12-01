@@ -179,7 +179,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [downloadingPortfolio, setDownloadingPortfolio] = useState(false)
   const [copied, setCopied] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
-  const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('explore')
+  const [selectedDashboardOption, setSelectedDashboardOption] = useState<DashboardOption>('portfolio')
   const [activeAgent, setActiveAgent] = useState<'portfolio' | 'chatbot'>('portfolio')
   const [portraitPreview, setPortraitPreview] = useState('')
   const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'membership' | null>(null)
@@ -219,7 +219,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   }, [])
 
   useEffect(() => {
-    if (candidate) setActiveAgent('chatbot')
+    if (candidate) setActiveAgent('portfolio')
   }, [candidate?.id])
 
   useEffect(() => {
