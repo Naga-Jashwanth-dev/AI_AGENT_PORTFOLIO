@@ -8,8 +8,8 @@ import { createRazorpayPlan, type RazorpaySubscription } from '@/lib/razorpay'
 
 const userIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-function isPaidPlanCode(value: string | undefined): value is Exclude<PlanCode, 'FREE'> {
-  return value === 'GO' || value === 'PRO' || value === 'PREMIUM'
+function isPlanCode(value: string | undefined): value is PlanCode {
+  return value === 'FREE' || value === 'GO' || value === 'PRO' || value === 'PREMIUM'
 }
 
 export async function getOrCreateRazorpayPlan(input: {
@@ -72,7 +72,7 @@ export async function syncRazorpaySubscription(subscription: RazorpaySubscriptio
   const userId = subscription.notes?.userId
   const planCode = subscription.notes?.planCode
   const billingInterval = subscription.notes?.billingInterval
-  if (!userId || !userIdPattern.test(userId) || !isPaidPlanCode(planCode)) return false
+  if (!userId || !userIdPattern.test(userId) || !isPlanCode(planCode)) return false
   if (billingInterval !== 'monthly' && billingInterval !== 'quarterly' && billingInterval !== 'yearly') return false
 
   let status: 'active' | 'canceling' | 'canceled' | 'expired' | null = null

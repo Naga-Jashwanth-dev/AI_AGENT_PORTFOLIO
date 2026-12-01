@@ -82,16 +82,16 @@ function PlanEditor({ plan, pending, onSave }: { plan: MembershipPlanView; pendi
         </label>
         <div className="admin-membership-field-grid">
           <label htmlFor={`${prefix}-monthly-price`}>Monthly price
-            <input id={`${prefix}-monthly-price`} name="monthlyPrice" type="number" min="0" max="1000000" step="0.01" defaultValue={plan.monthlyPrice ?? ''} placeholder="Unset" readOnly={plan.code === 'FREE'} />
+            <input id={`${prefix}-monthly-price`} name="monthlyPrice" type="number" min="0" max="1000000" step="0.01" defaultValue={plan.monthlyPrice ?? ''} placeholder="Unset" />
           </label>
           <label htmlFor={`${prefix}-yearly-price`}>Yearly price
-            <input id={`${prefix}-yearly-price`} name="yearlyPrice" type="number" min="0" max="1000000" step="0.01" defaultValue={plan.yearlyPrice ?? ''} placeholder="Unset" readOnly={plan.code === 'FREE'} />
+            <input id={`${prefix}-yearly-price`} name="yearlyPrice" type="number" min="0" max="1000000" step="0.01" defaultValue={plan.yearlyPrice ?? ''} placeholder="Unset" />
           </label>
           <label htmlFor={`${prefix}-currency`}>Currency
             <input id={`${prefix}-currency`} name="currency" defaultValue={plan.currency} minLength={3} maxLength={3} pattern="[A-Za-z]{3}" required />
           </label>
         </div>
-        <p className="admin-membership-pricing-note">{plan.code === 'FREE' ? 'The FREE plan has no charge. Configure its own monthly limits and included capabilities below.' : 'These are the actual Razorpay checkout amounts for new subscribers. The 3-month option is calculated as three times the monthly price. Existing subscriptions keep their current price. A blank or zero price disables a paid interval.'}</p>
+        <p className="admin-membership-pricing-note">These are the Razorpay checkout amounts for new subscribers. The 3-month option is calculated as three times the monthly price. Existing subscriptions keep their current price. A blank or zero price disables that billing interval.</p>
         <div className="admin-membership-field-grid">
           <label htmlFor={`${prefix}-chat-limit`}>AI chats / month
             <input id={`${prefix}-chat-limit`} name="monthlyChatLimit" type="number" min="0" max="10000000" step="1" defaultValue={plan.monthlyChatLimit} required />
@@ -202,7 +202,7 @@ export function AdminMembershipManagement() {
   const [actionError, setActionError] = useState('')
   const plans = data?.plans ?? []
   const accounts = data?.memberships ?? []
-  const activeCount = accounts.filter((account) => account.status === 'active' && account.planCode !== 'FREE').length
+  const activeCount = accounts.filter((account) => account.status === 'active' && (account.planCode !== 'FREE' || account.razorpayManaged)).length
   const expiredCount = accounts.filter((account) => account.status === 'expired').length
 
   async function saveChange(key: string, payload: AdminActionPayload, successMessage: string) {

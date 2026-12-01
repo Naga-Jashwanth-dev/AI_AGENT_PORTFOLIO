@@ -160,9 +160,6 @@ export async function PATCH(request: Request) {
 
   try {
     if (parsed.data.action === 'update-plan') {
-      if (parsed.data.code === 'FREE' && [parsed.data.monthlyPrice, parsed.data.yearlyPrice].some((price) => price !== null && price !== 0)) {
-        return NextResponse.json({ error: 'The FREE membership cannot have a charge.' }, { status: 400 })
-      }
       const { code, action: _action, ...values } = parsed.data
       const [plan] = await db.update(membershipPlans)
         .set({ ...values, updatedAt: new Date() })

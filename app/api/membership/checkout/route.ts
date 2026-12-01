@@ -5,7 +5,7 @@ import { canAccessAdmin } from '@/lib/auth/admin-policy'
 import { db } from '@/lib/db'
 import { membershipPlans, memberships } from '@/lib/db/schema'
 import { razorpayCheckoutSchema } from '@/lib/membership-checkout-schema'
-import type { BillingInterval } from '@/lib/membership-types'
+import type { BillingInterval, PlanCode } from '@/lib/membership-types'
 import {
   cancelRazorpaySubscriptionImmediately,
   createRazorpaySubscription,
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
   try {
     const razorpayPlanId = await getOrCreateRazorpayPlan({
-      planCode: plan.code as 'GO' | 'PRO' | 'PREMIUM',
+      planCode: plan.code as PlanCode,
       displayName: plan.displayName,
       description: plan.description,
       interval: parsed.data.billingInterval as Exclude<BillingInterval, 'manual'>,

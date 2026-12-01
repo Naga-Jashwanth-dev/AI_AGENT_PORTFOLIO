@@ -105,12 +105,12 @@ test('uses Fetch Metadata when Origin is absent', () => {
   assert.equal(isSameOriginRequest(postRequest('https://app.example.com/api/membership/checkout')), true)
 })
 
-test('accepts paid GO, PRO, and PREMIUM checkout selections but rejects FREE', () => {
+test('accepts configured FREE and paid plan checkout selections', () => {
+  assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'FREE', billingInterval: 'monthly' }).success, true)
   assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'GO', billingInterval: 'monthly' }).success, true)
   assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'PRO', billingInterval: 'monthly' }).success, true)
   assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'PREMIUM', billingInterval: 'yearly' }).success, true)
   assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'PRO', billingInterval: 'quarterly' }).success, true)
-  assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'FREE', billingInterval: 'monthly' }).success, false)
   assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'PRO', billingInterval: 'weekly' }).success, false)
   assert.equal(razorpayCheckoutSchema.safeParse({ planCode: 'PRO', billingInterval: 'monthly', amount: 1 }).success, false)
 })

@@ -69,7 +69,7 @@ export function MembershipPlanCard({
   hasActiveRazorpaySubscription: boolean
   children: ReactNode
 }) {
-  const intervals = plan.code === 'FREE' ? [] : (['monthly', 'quarterly', 'yearly'] as const).flatMap((value) => {
+  const intervals = (['monthly', 'quarterly', 'yearly'] as const).flatMap((value) => {
     const amount = getMembershipIntervalPrice(plan, value)
     return amount !== null && amount > 0 ? [{ value, amount }] : []
   })
@@ -78,7 +78,9 @@ export function MembershipPlanCard({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const selectedPrice = intervals.find((interval) => interval.value === billingInterval)
-  const canPurchase = plan.code !== 'FREE' && plan.isActive && intervals.length > 0
+  const canPurchaseCurrentFree = plan.code === 'FREE' && isCurrent && !hasActiveRazorpaySubscription && plan.isActive && intervals.length > 0
+  const isCurrentPlan = isCurrent && !canPurchaseCurrentFree
+  const canPurchase = plan.isActive && intervals.length > 0 && (!isCurrent || canPurchaseCurrentFree)
 
   async function startCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -141,10 +143,10 @@ export function MembershipPlanCard({
   }
 
   return (
-    <article className={`membership-plan-card plan-${plan.code.toLowerCase()}${isCurrent ? ' is-current' : ''}`}>
+    <article className={`membership-plan-card plan-${plan.code.toLowerCase()}${isCurrentPlan ? ' is-current' : ''}`}>
       <div className="membership-plan-heading">
         <div><span className="membership-plan-label">{plan.code}</span><h3>{plan.displayName}</h3></div>
-        {isCurrent ? <span className="membership-current-tag">CURRENT</span> : isSelected ? <span className="membership-current-tag">SELECTED</span> : !plan.isActive && <span className="membership-current-tag">COMING SOON</span>}
+        {isCurrentPlan ? <span className="membership-current-tag">CURRENT</span> : isSelected ? <span className="membership-current-tag">SELECTED</span> : !plan.isActive && <span className="membership-current-tag">COMING SOON</span>}
       </div>
       <p className="membership-plan-description">{!plan.isActive ? 'This plan is not available yet. Check back soon.' : plan.description || 'A plan for your next career move.'}</p>
       <div className="membership-plan-price" aria-label="Membership pricing">
@@ -154,10 +156,10 @@ export function MembershipPlanCard({
             <span> / {interval.value === 'monthly' ? 'month' : interval.value === 'quarterly' ? '3 months' : 'year'}</span>
           </div>
         )) : <strong>{plan.code === 'FREE' ? 'Free' : 'Price not configured'}</strong>}
-        {plan.code !== 'FREE' && <small>Secure recurring billing through Razorpay.</small>}
+        {intervals.length > 0 && <small>Secure recurring billing through Razorpay.</small>}
       </div>
       {children}
-      {isCurrent ? (
+      {isCurrentPlan ? (
         <button className="membership-plan-action is-current" type="button" disabled aria-current="true">Current plan</button>
       ) : hasActiveRazorpaySubscription ? (
         <button className="membership-plan-action is-current" type="button" disabled>Manage current subscription first</button>
