@@ -45,3 +45,10 @@ export function getChatModels(allowAdvancedModels = false) {
 export function getChatGroqVisionModels() {
   return getChatProviders().map((provider) => provider('qwen/qwen3.8-27b'))
 }
+
+export function getChatVisionModels() {
+  const groqModels = getChatGroqVisionModels()
+  if (groqModels.length > 0) return groqModels
+
+  return [gateway('alibaba/qwen3.8-27b')]
+}

@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { ADMINISTRATOR_CONTACTS } from '@/lib/auth/admin-policy'
-import { getChatGroqVisionModels, getChatModels } from '@/lib/ai/groq'
+import { getChatModels, getChatVisionModels } from '@/lib/ai/groq'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { createChatTools, createPendingChatAction } from '@/lib/ai/chat-tools'
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
   }
 
   const models = hasImage
-    ? getChatGroqVisionModels()
+    ? getChatVisionModels()
     : getChatModels(membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels))
   if (models.length === 0) {
     return NextResponse.json({ error: 'AI CHATBOT is not configured. Please try again later.' }, { status: 503 })
