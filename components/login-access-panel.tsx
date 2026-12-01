@@ -48,7 +48,7 @@ export function LoginAccessPanel({ authBaseUrl }: LoginAccessPanelProps) {
           {isForgotPassword
             ? 'We’ll email you a secure link to choose a new password.'
             : isRegistering
-              ? 'Choose a membership plan and start building your portfolio studio.'
+              ? 'Create your account to start chatting with the AI assistant.'
               : isAdminLogin
                 ? 'Administrator access is restricted to the designated account.'
                 : "Choose how you'd like to continue."}

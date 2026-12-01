@@ -10,7 +10,7 @@ import { DashboardOptionPanel } from '@/components/dashboard-option-panel'
 import { MembershipDashboard } from '@/components/membership-dashboard'
 import { AdministratorRoster } from '@/components/administrator-roster'
 import { LegalPolicyLinks } from '@/components/legal-policy-page'
-import type { MembershipResponse, PlanCode } from '@/lib/membership-types'
+import type { MembershipResponse } from '@/lib/membership-types'
 import type { PortfolioTemplateOption } from '@/lib/portfolio-template-types'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import useSWR from 'swr'
@@ -31,10 +31,6 @@ import {
   Plus,
   X,
 } from 'lucide-react'
-
-function isPlanCode(value: string | null): value is PlanCode {
-  return value === 'FREE' || value === 'GO' || value === 'PRO' || value === 'PREMIUM'
-}
 
 type PortfolioHistoryItem = {
   id: string
@@ -189,7 +185,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [dashboardPanel, setDashboardPanel] = useState<'scheduled' | 'library' | 'plugins' | 'resume-builder' | 'membership' | null>(null)
   const [membershipCheckoutNotice, setMembershipCheckoutNotice] = useState<'success' | null>(null)
   const [membershipLimitNotice, setMembershipLimitNotice] = useState<string | null>(null)
-  const [selectedSignupPlan, setSelectedSignupPlan] = useState<PlanCode | null>(null)
   const [chatbotDashboardRequest, setChatbotDashboardRequest] = useState<ChatbotDashboardRequest>({ action: 'new-chat', token: 0 })
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [profileDialogOpen, setProfileDialogOpen] = useState(false)
@@ -213,23 +208,19 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   useEffect(() => {
     const url = new URL(window.location.href)
     const checkoutResult = url.searchParams.get('membership_checkout')
-    const requestedPlan = url.searchParams.get('new_user_plan')
-    const planCode = isPlanCode(requestedPlan) ? requestedPlan : null
 
-    if (checkoutResult === 'success') setMembershipCheckoutNotice('success')
-    if (planCode) setSelectedSignupPlan(planCode)
-    if (checkoutResult === 'success' || planCode) {
+    if (checkoutResult === 'success') {
+      setMembershipCheckoutNotice('success')
       setDashboardPanel('membership')
       setSelectedDashboardOption('membership')
       url.searchParams.delete('membership_checkout')
-      url.searchParams.delete('new_user_plan')
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
     }
   }, [])
 
   useEffect(() => {
-    if (candidate) setActiveAgent('portfolio')
-  }, [candidate])
+    if (candidate) setActiveAgent('chatbot')
+  }, [candidate?.id])
 
   useEffect(() => {
     if (!portrait) {
@@ -569,10 +560,9 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
               data={membershipData}
               isLoading={isLoadingMembership}
               error={membershipError?.message}
-              checkoutNotice={membershipCheckoutNotice}
-              upgradeNotice={membershipLimitNotice}
-              selectedSignupPlanCode={selectedSignupPlan}
-              onMembershipRefresh={refreshMembership}
+          checkoutNotice={membershipCheckoutNotice}
+          upgradeNotice={membershipLimitNotice}
+          onMembershipRefresh={refreshMembership}
             />
           ) : null
         ) : dashboardPanel ? (

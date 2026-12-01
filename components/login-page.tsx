@@ -25,7 +25,7 @@ export function LoginPage({ authBaseUrl }: { authBaseUrl?: string }) {
         <div className="login-intro">
           <p className="login-eyebrow">YOUR CAREER, CLEARLY TOLD</p>
           <h1 id="login-title">Build a story that moves your career forward.</h1>
-          <p>Sign in or create an account to continue to your portfolio studio.</p>
+          <p>Sign in or create an account to continue to AI CHATBOT Agent.</p>
         </div>
 
         <div className="login-card">

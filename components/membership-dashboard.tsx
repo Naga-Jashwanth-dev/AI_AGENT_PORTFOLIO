@@ -105,7 +105,6 @@ export function MembershipDashboard({
   checkoutNotice,
   upgradeNotice,
   onMembershipRefresh,
-  selectedSignupPlanCode,
 }: {
   data?: MembershipResponse
   isLoading: boolean
@@ -113,13 +112,11 @@ export function MembershipDashboard({
   checkoutNotice?: 'success' | null
   upgradeNotice?: string | null
   onMembershipRefresh?: () => Promise<unknown> | void
-  selectedSignupPlanCode?: MembershipPlanView['code'] | null
 }) {
   if (data?.isAdmin) return null
 
   const membership = data?.membership
   const plans = data?.plans ?? []
-  const selectedSignupPlan = plans.find((plan) => plan.code === selectedSignupPlanCode)
   const usage = membership?.usage
 
   return (
@@ -137,7 +134,6 @@ export function MembershipDashboard({
         Payment authorized. Razorpay is confirming your membership; this page will update automatically.
       </p>}
       {upgradeNotice && <p className="membership-state membership-checkout-notice" role="alert">{upgradeNotice}</p>}
-      {selectedSignupPlan && <p className="membership-state membership-checkout-notice" role="status">{selectedSignupPlan.code === 'FREE' ? 'FREE is selected for your new account.' : `${selectedSignupPlan.displayName} is selected. Your account starts with FREE access until you complete secure checkout.`}</p>}
 
       {isLoading ? <p className="membership-state" role="status">Loading your membership…</p>
         : error ? <p className="membership-state is-error" role="alert">{error}</p>
@@ -165,7 +161,6 @@ export function MembershipDashboard({
                       key={plan.code}
                       plan={plan}
                       isCurrent={isCurrent}
-                      isSelected={plan.code === selectedSignupPlanCode}
                       hasActiveRazorpaySubscription={membership.billingProvider === 'razorpay' && (membership.status === 'active' || membership.cancelAtPeriodEnd)}
                     >
                       <PlanFeatures plan={plan} />

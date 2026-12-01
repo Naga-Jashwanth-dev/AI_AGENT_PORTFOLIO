@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { createAppAuthClient } from '@/lib/auth/client'
 import { ADMIN_EMAIL, canAccessAdmin } from '@/lib/auth/admin-policy'
-import type { PlanCode } from '@/lib/membership-types'
 import { Button } from '@/components/ui/button'
 
 type EmailPasswordAuthFormProps = {
@@ -34,7 +33,6 @@ export function EmailPasswordAuthForm({
   const [email, setEmail] = useState(requireAdmin ? ADMIN_EMAIL : '')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [gender, setGender] = useState<'male' | 'female' | ''>('')
-  const [selectedPlanCode, setSelectedPlanCode] = useState<PlanCode>('FREE')
   const [password, setPassword] = useState('')
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [accountCreated, setAccountCreated] = useState(false)
@@ -44,10 +42,9 @@ export function EmailPasswordAuthForm({
   const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [resetEmailSent, setResetEmailSent] = useState(false)
   const isRegistering = mode === 'register'
-  const isDesignatedAdminAddress = email.trim().toLowerCase() === ADMIN_EMAIL
 
   function getPostAuthPath() {
-    return isRegistering && !isDesignatedAdminAddress ? `/?new_user_plan=${selectedPlanCode}` : '/'
+    return '/'
   }
 
   async function saveRegisteredProfile() {
@@ -311,26 +308,6 @@ export function EmailPasswordAuthForm({
             </button>
           </div>
           {isRegistering && <p className="login-auth-hint" id="register-password-hint">Use at least 8 characters.</p>}
-        </div>
-      )}
-
-      {isRegistering && !requireAdmin && !isDesignatedAdminAddress && (
-        <div className="login-auth-field">
-          <label htmlFor="register-membership-plan">Membership plan</label>
-          <select
-            id="register-membership-plan"
-            className="login-auth-input"
-            name="membershipPlan"
-            value={selectedPlanCode}
-            onChange={(event) => setSelectedPlanCode(event.target.value as PlanCode)}
-            required
-          >
-            <option value="FREE">FREE</option>
-            <option value="GO">GO</option>
-            <option value="PRO">PRO</option>
-            <option value="PREMIUM">PREMIUM</option>
-          </select>
-          <p className="login-auth-hint">Choose your starting plan. Paid plans activate only after you complete secure checkout; new accounts begin with FREE access.</p>
         </div>
       )}
 
