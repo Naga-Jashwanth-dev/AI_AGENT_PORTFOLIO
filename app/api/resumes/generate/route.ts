@@ -9,12 +9,14 @@ import { getGroqModel } from '@/lib/ai/groq'
 import { db } from '@/lib/db'
 import { authUsers } from '@/lib/db/schema'
 import { extractResumeText } from '@/lib/resume-parser'
+import { ResumeOcrLimitError } from '@/lib/pdf-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { calculateKeywordCoverage, resumeContentSchema } from '@/lib/resume-builder'
 import { getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage } from '@/lib/membership'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const maxResumeBytes = 3 * 1024 * 1024
 
@@ -56,8 +58,11 @@ export async function POST(request: Request) {
       }
       try {
         sourceText = await extractResumeText(resume.name, new Uint8Array(await resume.arrayBuffer()))
-      } catch {
-        return NextResponse.json({ error: 'I could not read that document. Try an unprotected, text-based resume.' }, { status: 422 })
+      } catch (error) {
+        const message = error instanceof ResumeOcrLimitError
+          ? error.message
+          : 'I could not read that document. Try an unprotected resume in a supported format.'
+        return NextResponse.json({ error: message }, { status: 422 })
       }
     }
 

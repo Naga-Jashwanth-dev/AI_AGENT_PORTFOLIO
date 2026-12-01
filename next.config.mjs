@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ['pdf-parse', '@napi-rs/canvas', 'pdfkit'],
+  serverExternalPackages: ['pdf-parse', '@napi-rs/canvas', 'pdfkit', 'tesseract.js'],
   images: {
     unoptimized: true,
   },

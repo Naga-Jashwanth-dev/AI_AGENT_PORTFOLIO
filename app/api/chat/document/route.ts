@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { getCurrentAccount } from '@/lib/auth/admin'
 import { createChatDocument, getChatDocumentModels, type ChatDocumentFormat } from '@/lib/chat-document'
 import { extractResumeText } from '@/lib/resume-parser'
+import { ResumeOcrLimitError } from '@/lib/pdf-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
@@ -96,8 +97,11 @@ export async function POST(request: Request) {
     try {
       attachedText = (await extractResumeText(attachmentName, new Uint8Array(fileBytes))).slice(0, 8_000)
       if (!attachedText.trim()) throw new Error('No readable text found.')
-    } catch {
-      return NextResponse.json({ error: 'This document has no readable text or uses an unsupported format.' }, { status: 422 })
+    } catch (error) {
+      const message = error instanceof ResumeOcrLimitError
+        ? error.message
+        : 'This document has no readable text or uses an unsupported format.'
+      return NextResponse.json({ error: message }, { status: 422 })
     }
   }
 

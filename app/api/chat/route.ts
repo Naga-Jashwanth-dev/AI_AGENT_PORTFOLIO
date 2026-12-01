@@ -6,6 +6,7 @@ import { getCurrentAccount } from '@/lib/auth/admin'
 import { ADMINISTRATOR_CONTACTS } from '@/lib/auth/admin-policy'
 import { getChatModels, getChatVisionModels } from '@/lib/ai/groq'
 import { extractResumeText } from '@/lib/resume-parser'
+import { ResumeOcrLimitError } from '@/lib/pdf-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { createChatTools, createPendingChatAction } from '@/lib/ai/chat-tools'
 import { appendPendingActionsMarker, parsePendingActionsMarker, type PendingChatAction } from '@/lib/chat-action-approval'
@@ -16,7 +17,7 @@ import { chatConversations, chatMessages } from '@/lib/db/schema'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 60
 
 const requestSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
@@ -106,8 +107,11 @@ export async function POST(request: Request) {
     try {
       extractedAttachmentText = (await extractResumeText(userMessage.attachmentName!, new Uint8Array(fileBytes))).slice(0, 8_000)
       if (!extractedAttachmentText.trim()) throw new Error('No readable text found.')
-    } catch {
-      return NextResponse.json({ error: 'This document has no readable text or uses an unsupported format. Try a text-based PDF, DOCX, PPTX, or XLSX file.' }, { status: 422 })
+    } catch (error) {
+      const message = error instanceof ResumeOcrLimitError
+        ? error.message
+        : 'This document has no readable text or uses an unsupported format. Try a supported PDF, DOCX, PPTX, or XLSX file.'
+      return NextResponse.json({ error: message }, { status: 422 })
     }
   }
 

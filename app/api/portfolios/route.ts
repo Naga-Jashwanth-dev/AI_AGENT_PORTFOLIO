@@ -4,6 +4,7 @@ import { getGroqModel } from '@/lib/ai/groq'
 import { randomBytes } from 'node:crypto'
 import { desc, eq } from 'drizzle-orm'
 import { extractResumeText } from '@/lib/resume-parser'
+import { ResumeOcrLimitError } from '@/lib/pdf-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
 import { getPublicPortfolioUrl } from '@/lib/portfolio-url'
 import { createPortfolioProfileFromResume } from '@/lib/portfolio-from-resume'
@@ -18,6 +19,7 @@ import { getActivePortfolioTemplates, getPortfolioTemplatesForPlan } from '@/lib
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const profileSchema = z.object({
   name: z.string().min(1).max(100),
@@ -146,8 +148,11 @@ export async function POST(request: Request) {
     let extractedResumeText: string
     try {
       extractedResumeText = await extractResumeText(resume.name, new Uint8Array(await resume.arrayBuffer()))
-    } catch {
-      return NextResponse.json({ error: 'I couldn’t read that document. Try an unprotected file in a supported format.' }, { status: 422 })
+    } catch (error) {
+      const message = error instanceof ResumeOcrLimitError
+        ? error.message
+        : 'I couldn’t read that document. Try an unprotected file in a supported format.'
+      return NextResponse.json({ error: message }, { status: 422 })
     }
 
     const resumeText = extractedResumeText

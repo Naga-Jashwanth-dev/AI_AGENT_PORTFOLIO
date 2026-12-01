@@ -1,10 +1,11 @@
 import { generateText, Output } from 'ai'
 import { getGroqModel } from '@/lib/ai/groq'
 import { NextResponse } from 'next/server'
-import { extractPdfText } from '@/lib/pdf-parser'
+import { extractPdfText, ResumeOcrLimitError } from '@/lib/pdf-parser'
 import { z } from 'zod'
 
 export const runtime = 'nodejs'
+export const maxDuration = 60
 
 const messageSchema = z.array(z.object({
   role: z.enum(['assistant', 'user']),
@@ -39,6 +40,9 @@ export async function POST(request: Request) {
     if (!output) throw new Error('Question generation returned no output.')
     return NextResponse.json({ complete: false, question: output.question })
   } catch (error) {
+    if (error instanceof ResumeOcrLimitError) {
+      return NextResponse.json({ error: error.message }, { status: 422 })
+    }
     console.error('Interview step failed:', error)
     return NextResponse.json({ error: 'I couldn’t prepare the next question just now. Please try again.' }, { status: 500 })
   }
