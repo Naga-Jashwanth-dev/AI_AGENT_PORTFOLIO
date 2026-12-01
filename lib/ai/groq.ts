@@ -34,6 +34,14 @@ export function getChatGroqModels(allowAdvancedModels = false) {
   return getChatProviders().map((provider) => provider(modelId))
 }
 
+export function getChatModels(allowAdvancedModels = false) {
+  const groqModels = getChatGroqModels(allowAdvancedModels)
+  if (groqModels.length > 0) return groqModels
+
+  const modelId = allowAdvancedModels ? 'openai/gpt-oss-120b' : 'openai/gpt-oss-20b'
+  return [gateway(modelId)]
+}
+
 export function getChatGroqVisionModels() {
   return getChatProviders().map((provider) => provider('qwen/qwen3.8-27b'))
 }
