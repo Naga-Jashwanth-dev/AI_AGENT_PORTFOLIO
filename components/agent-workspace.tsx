@@ -169,7 +169,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [portrait, setPortrait] = useState<File | null>(null)
   const [note, setNote] = useState('')
   const [themeColor, setThemeColor] = useState(defaultPortfolioColor)
-  const [selectedTemplateCode, setSelectedTemplateCode] = useState('gemini-editorial')
+  const [selectedTemplateCode, setSelectedTemplateCode] = useState<string | null>(null)
   const [isChoosingTheme, setIsChoosingTheme] = useState(false)
   const [loading, setLoading] = useState(false)
   const [generationSeconds, setGenerationSeconds] = useState(0)
@@ -199,7 +199,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [profileImage, setProfileImage] = useState<File | null>(null)
   const [profileImagePreview, setProfileImagePreview] = useState('')
   const availablePortfolioTemplates = portfolioTemplateData?.templates ?? []
-  const selectedPortfolioTemplate = availablePortfolioTemplates.find((template) => template.code === selectedTemplateCode) ?? availablePortfolioTemplates[0]
+  const freeDefaultTemplate = !accountProfileData?.profile.isAdmin && membershipData?.membership?.planCode === 'FREE'
+    ? availablePortfolioTemplates.find((template) => template.code === 'gemini-modern')
+    : undefined
+  const selectedPortfolioTemplate = availablePortfolioTemplates.find((template) => template.code === selectedTemplateCode)
+    ?? freeDefaultTemplate
+    ?? availablePortfolioTemplates[0]
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const resumeRef = useRef<HTMLInputElement>(null)
