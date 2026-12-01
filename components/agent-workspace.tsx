@@ -199,11 +199,12 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [profileImage, setProfileImage] = useState<File | null>(null)
   const [profileImagePreview, setProfileImagePreview] = useState('')
   const availablePortfolioTemplates = portfolioTemplateData?.templates ?? []
-  const freeDefaultTemplate = !accountProfileData?.profile.isAdmin && membershipData?.membership?.planCode === 'FREE'
+  const modernDefaultTemplate = !accountProfileData?.profile.isAdmin
+    && (membershipData?.membership?.planCode === 'FREE' || membershipData?.membership?.planCode === 'GO')
     ? availablePortfolioTemplates.find((template) => template.code === 'gemini-modern')
     : undefined
   const selectedPortfolioTemplate = availablePortfolioTemplates.find((template) => template.code === selectedTemplateCode)
-    ?? freeDefaultTemplate
+    ?? modernDefaultTemplate
     ?? availablePortfolioTemplates[0]
   const inputRef = useRef<HTMLTextAreaElement>(null)
 

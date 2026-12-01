@@ -138,11 +138,11 @@ export async function POST(request: Request) {
     if (membershipContext.isAdmin && !/^[a-z0-9][a-z0-9-]{0,79}$/.test(requestedTemplateCode)) {
       return NextResponse.json({ error: 'Choose a valid portfolio template.' }, { status: 400 })
     }
-    const freeDefaultTemplate = !membershipContext.isAdmin && memberPlan?.code === 'FREE'
+    const modernDefaultTemplate = !membershipContext.isAdmin && (memberPlan?.code === 'FREE' || memberPlan?.code === 'GO')
       ? availableTemplates.find((template) => template.code === 'gemini-modern')
       : undefined
     const selectedTemplate = availableTemplates.find((template) => template.code === requestedTemplateCode)
-      ?? (membershipContext.isAdmin ? undefined : freeDefaultTemplate ?? availableTemplates[0])
+      ?? (membershipContext.isAdmin ? undefined : modernDefaultTemplate ?? availableTemplates[0])
     if (!selectedTemplate) {
       return NextResponse.json({ error: 'That portfolio template is not available for your membership plan.' }, { status: 403 })
     }
