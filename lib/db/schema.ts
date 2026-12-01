@@ -95,7 +95,7 @@ export const portfolios = pgTable('candidate_portfolios', {
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   title: text('title').notNull(),
-  themeColor: text('theme_color').notNull().default('#b85e42'),
+  themeColor: text('theme_color').notNull().default('#476c52'),
   portfolioTemplate: text('portfolio_template').notNull().default('gemini-editorial'),
   location: text('location'),
   summary: text('summary').notNull(),

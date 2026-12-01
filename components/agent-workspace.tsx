@@ -91,12 +91,12 @@ const prompts = [
   'Showcase my strongest projects',
 ]
 
-const defaultPortfolioColor = '#b85e42'
+const defaultPortfolioColor = '#476c52'
 const portfolioColorPattern = /^#[\da-fA-F]{6}$/
 const portfolioColorPresets = [
-  { name: 'Terracotta', color: '#b85e42' },
+  { name: 'Sage', color: '#6f8d68' },
   { name: 'Ocean', color: '#2f6f78' },
-  { name: 'Forest', color: '#4d7554' },
+  { name: 'Forest', color: '#476c52' },
   { name: 'Indigo', color: '#5b62a8' },
   { name: 'Plum', color: '#8a5378' },
 ]
@@ -284,7 +284,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
       return
     }
     const finalThemeColor = requestedPreset?.color || requestedHex || themeColor
-    if (!portfolioColorPattern.test(finalThemeColor)) return setError('Enter a valid 6-digit hex color, such as #b85e42.')
+    if (!portfolioColorPattern.test(finalThemeColor)) return setError('Enter a valid 6-digit hex color, such as #476c52.')
     setThemeColor(finalThemeColor)
     setIsChoosingTheme(false)
     setLoading(true)
@@ -699,10 +699,10 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
                       aria-label="Custom hex color"
                       value={themeColor}
                       onChange={(event) => { setThemeColor(event.target.value); setError('') }}
-                      placeholder="#b85e42"
+                      placeholder="#476c52"
                       maxLength={7}
                       pattern="^#[0-9a-fA-F]{6}$"
-                      title="Enter a 6-digit hex color, such as #b85e42."
+                      title="Enter a 6-digit hex color, such as #476c52."
                       required
                       disabled={!candidate || loading}
                     />

@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const resume = form.get('resume')
     const portrait = form.get('portrait')
     const note = String(form.get('note') ?? '').slice(0, 1500).trim()
-    const themeColorInput = String(form.get('themeColor') ?? '#b85e42')
+    const themeColorInput = String(form.get('themeColor') ?? '#476c52')
     if (!/^#[\da-fA-F]{6}$/.test(themeColorInput)) {
       return NextResponse.json({ error: 'Choose a valid 6-digit hex color for your portfolio.' }, { status: 400 })
     }
