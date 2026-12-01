@@ -169,7 +169,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
   const [portrait, setPortrait] = useState<File | null>(null)
   const [note, setNote] = useState('')
   const [themeColor, setThemeColor] = useState(defaultPortfolioColor)
-  const [selectedTemplateCode, setSelectedTemplateCode] = useState<string | null>(null)
   const [isChoosingTheme, setIsChoosingTheme] = useState(false)
   const [loading, setLoading] = useState(false)
   const [generationSeconds, setGenerationSeconds] = useState(0)
@@ -203,9 +202,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
     && (membershipData?.membership?.planCode === 'FREE' || membershipData?.membership?.planCode === 'GO')
     ? availablePortfolioTemplates.find((template) => template.code === 'gemini-modern')
     : undefined
-  const selectedPortfolioTemplate = availablePortfolioTemplates.find((template) => template.code === selectedTemplateCode)
-    ?? modernDefaultTemplate
-    ?? availablePortfolioTemplates[0]
+  const selectedPortfolioTemplate = modernDefaultTemplate ?? availablePortfolioTemplates[0]
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const resumeRef = useRef<HTMLInputElement>(null)
@@ -653,19 +650,6 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
 
             <form className="agent-composer" onSubmit={createPortfolio}>
-              {candidate && (accountProfileData?.profile.isAdmin || membershipData?.membership?.plan.allowPortfolioBuilder) && <fieldset className="agent-template-picker" disabled={loading || isLoadingPortfolioTemplates || !availablePortfolioTemplates.length}>
-                <legend>Choose a portfolio template</legend>
-                {isLoadingPortfolioTemplates ? <p role="status">Loading templates…</p>
-                  : portfolioTemplateError ? <p role="alert">Portfolio templates could not be loaded.</p>
-                    : availablePortfolioTemplates.length ? <div className="agent-template-options">
-                      {availablePortfolioTemplates.map((template) => <label key={template.code} className={`agent-template-option ${selectedPortfolioTemplate?.code === template.code ? 'is-selected' : ''}`}>
-                        <input type="radio" name="portfolio-template-choice" value={template.code} checked={selectedPortfolioTemplate?.code === template.code} onChange={() => setSelectedTemplateCode(template.code)} />
-                        <span className={`agent-template-preview is-${template.layout}`} aria-hidden="true"><i /><i /><i /></span>
-                        <span className="agent-template-option-copy"><strong>{template.name}</strong><span>{template.description}</span></span>
-                      </label>)}
-                    </div>
-                    : <p>No portfolio templates are available.</p>}
-              </fieldset>}
               <textarea ref={inputRef} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What would you like your portfolio to highlight? (optional)" aria-label="Portfolio instructions" rows={2} disabled={loading || !candidate} />
               {isChoosingTheme && <div className="agent-theme-picker">
                 <div className="agent-theme-picker-copy">
