@@ -136,7 +136,7 @@ export const portfolioTemplates = pgTable('portfolio_templates', {
   code: text('code').primaryKey(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
-  layout: text('layout').$type<PortfolioLayout>().notNull(),
+  layout: jsonb('layout').$type<PortfolioLayout>().notNull(),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
