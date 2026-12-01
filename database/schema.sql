@@ -73,3 +73,105 @@ CREATE TABLE IF NOT EXISTS candidate_portfolios (
 
 CREATE INDEX IF NOT EXISTS candidate_portfolios_owner_created_idx
   ON candidate_portfolios (owner_user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS membership_plans (
+  code text PRIMARY KEY,
+  display_name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  monthly_price numeric(10, 2),
+  yearly_price numeric(10, 2),
+  currency text NOT NULL DEFAULT 'INR',
+  monthly_chat_limit integer NOT NULL,
+  monthly_portfolio_limit integer NOT NULL,
+  monthly_document_limit integer NOT NULL,
+  monthly_image_limit integer NOT NULL,
+  monthly_resume_limit integer NOT NULL DEFAULT 0,
+  allow_chat_access boolean NOT NULL DEFAULT true,
+  allow_portfolio_builder boolean NOT NULL DEFAULT true,
+  allow_document_analysis boolean NOT NULL DEFAULT true,
+  allow_image_generation boolean NOT NULL DEFAULT true,
+  allow_file_uploads boolean NOT NULL DEFAULT false,
+  allow_advanced_models boolean NOT NULL DEFAULT false,
+  allow_agent_tools boolean NOT NULL DEFAULT false,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS portfolio_templates (
+  code text PRIMARY KEY,
+  name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  layout jsonb NOT NULL,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS membership_plan_portfolio_templates (
+  plan_code text NOT NULL,
+  template_code text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (plan_code, template_code)
+);
+
+CREATE TABLE IF NOT EXISTS memberships (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL UNIQUE,
+  plan_code text NOT NULL,
+  status text NOT NULL DEFAULT 'active',
+  starts_at timestamptz NOT NULL DEFAULT now(),
+  ends_at timestamptz,
+  billing_interval text NOT NULL DEFAULT 'manual',
+  razorpay_subscription_id text,
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  updated_by_user_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS memberships_plan_status_idx
+  ON memberships (plan_code, status);
+
+CREATE TABLE IF NOT EXISTS razorpay_payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  razorpay_payment_id text NOT NULL UNIQUE,
+  razorpay_event_id text UNIQUE,
+  user_id uuid NOT NULL,
+  subscription_id text NOT NULL,
+  amount_minor bigint NOT NULL,
+  currency text NOT NULL,
+  status text NOT NULL,
+  event_type text NOT NULL,
+  provider_created_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS razorpay_payments_user_created_idx
+  ON razorpay_payments (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS razorpay_plan_mappings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  plan_code text NOT NULL,
+  billing_interval text NOT NULL,
+  amount_minor bigint NOT NULL,
+  currency text NOT NULL,
+  razorpay_plan_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS razorpay_plan_mappings_plan_price_unique
+  ON razorpay_plan_mappings (plan_code, billing_interval, amount_minor, currency);
+
+CREATE UNIQUE INDEX IF NOT EXISTS razorpay_plan_mappings_razorpay_plan_id_key
+  ON razorpay_plan_mappings (razorpay_plan_id);
+
+CREATE TABLE IF NOT EXISTS membership_usage (
+  user_id uuid NOT NULL,
+  period_start date NOT NULL,
+  metric text NOT NULL,
+  usage_count integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, period_start, metric)
+);
