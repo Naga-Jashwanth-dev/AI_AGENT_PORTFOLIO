@@ -184,12 +184,11 @@ export async function reserveMonthlyUsage(userId: string, metric: MembershipMetr
     ))
     .returning({ usageCount: membershipUsage.usageCount })
 
-  if (!reservation) return { allowed: false as const, used: limit, remaining: 0 }
-  return { allowed: true as const, used: reservation.usageCount, remaining: Math.max(0, limit - reservation.usageCount) }
+  if (!reservation) return { allowed: false as const, used: limit, remaining: 0, periodStart }
+  return { allowed: true as const, used: reservation.usageCount, remaining: Math.max(0, limit - reservation.usageCount), periodStart }
 }
 
-export async function releaseMonthlyUsage(userId: string, metric: MembershipMetric) {
-  const periodStart = getMembershipPeriodStart()
+export async function releaseMonthlyUsage(userId: string, metric: MembershipMetric, periodStart = getMembershipPeriodStart()) {
   await db
     .update(membershipUsage)
     .set({

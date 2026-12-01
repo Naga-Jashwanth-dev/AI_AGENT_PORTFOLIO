@@ -5,11 +5,12 @@ import { randomBytes } from 'node:crypto'
 import { desc, eq } from 'drizzle-orm'
 import { extractResumeText } from '@/lib/resume-parser'
 import { getResumeFileExtension } from '@/lib/resume-file-types'
+import { getPublicPortfolioUrl } from '@/lib/portfolio-url'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { recordAgentActivity } from '@/lib/agent-activity'
-import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, reserveMonthlyUsage } from '@/lib/membership'
+import { getFeatureUpgradeMessage, getMembershipContext, getUsageLimitMessage, releaseMonthlyUsage, reserveMonthlyUsage } from '@/lib/membership'
 import { portfolios } from '@/lib/db/schema'
 import { auth } from '@/lib/auth/server'
 import { getActivePortfolioTemplates, getPortfolioTemplatesForPlan } from '@/lib/portfolio-templates'
@@ -34,24 +35,6 @@ const profileSchema = z.object({
 })
 const maxResumeBytes = 3 * 1024 * 1024
 const maxPortraitBytes = 1 * 1024 * 1024
-
-function getPublicPortfolioOrigin(request: Request) {
-  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
-    || (process.env.VERCEL_ENV === 'production' ? 'v0-infinity-coders-ai-agent-portfolio-generation.vercel.app' : undefined)
-  const originCandidate = productionHost
-    ? productionHost.startsWith('http') ? productionHost : `https://${productionHost}`
-    : new URL(request.url).origin
-
-  try {
-    const url = new URL(originCandidate)
-    const hostname = url.hostname.toLowerCase()
-    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname.endsWith('.localhost')
-    if (url.protocol !== 'https:' || isLocalhost) return null
-    return url.origin
-  } catch {
-    return null
-  }
-}
 
 function isStructuredOutputShapeError(error: unknown) {
   return error instanceof Error && /generated json does not match the expected schema/i.test(error.message)
@@ -105,6 +88,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   let uploadedPhotoUrl: string | undefined
+  let portfolioCreated = false
+  let reservationToRelease: { userId: string; periodStart: string } | null = null
   try {
     const sessionResult = await auth.getSession()
     if (sessionResult.error || !sessionResult.data?.user?.id) {
@@ -186,6 +171,7 @@ export async function POST(request: Request) {
       if (!reservation.allowed) {
         return NextResponse.json({ error: getUsageLimitMessage(memberPlan?.code ?? 'FREE', 'portfolio generations', portfolioLimit) }, { status: 429 })
       }
+      reservationToRelease = { userId: ownerUserId, periodStart: reservation.periodStart }
     }
 
     const { output } = await generatePortfolioOutput(
@@ -234,23 +220,47 @@ export async function POST(request: Request) {
       photoPath: blob.url,
       published: true,
     }).returning({ id: portfolios.id, slug: portfolios.slug })
+    portfolioCreated = true
 
-    await recordAgentActivity({
-      userId: ownerUserId,
-      eventType: 'portfolio_created',
-      summary: 'Created a portfolio from an uploaded resume.',
-      details: { portfolioId: saved.id, slug: saved.slug, published: true },
-    })
+    try {
+      await recordAgentActivity({
+        userId: ownerUserId,
+        eventType: 'portfolio_created',
+        summary: 'Created a portfolio from an uploaded resume.',
+        details: { portfolioId: saved.id, slug: saved.slug, published: true },
+      })
+    } catch (activityError) {
+      console.error('Portfolio activity could not be recorded:', {
+        name: activityError instanceof Error ? activityError.name : 'UnknownError',
+        message: activityError instanceof Error ? activityError.message : 'Unknown error',
+      })
+    }
 
-    const publicOrigin = getPublicPortfolioOrigin(request)
-    const publicUrl = publicOrigin ? new URL(`/${saved.slug}`, publicOrigin).toString() : null
+    const publicUrl = getPublicPortfolioUrl(saved.slug, request.url, process.env.VERCEL_PROJECT_PRODUCTION_URL)
     return NextResponse.json({ portfolio: { ...output, id: saved.id, themeColor, portfolioTemplate: selectedTemplate.code, slug: saved.slug, published: true, publicUrl } }, { status: 201 })
   } catch (error) {
-    if (uploadedPhotoUrl) await del(uploadedPhotoUrl).catch(() => undefined)
+    if (!portfolioCreated && uploadedPhotoUrl) await del(uploadedPhotoUrl).catch(() => undefined)
+    if (!portfolioCreated && reservationToRelease) {
+      try {
+        await releaseMonthlyUsage(reservationToRelease.userId, 'portfolio_generations', reservationToRelease.periodStart)
+      } catch (releaseError) {
+        console.error('Failed portfolio generation quota could not be released:', {
+          name: releaseError instanceof Error ? releaseError.name : 'UnknownError',
+          message: releaseError instanceof Error ? releaseError.message : 'Unknown error',
+        })
+      }
+    }
+
+    const message = error instanceof Error ? error.message : 'Unknown error'
     console.error('Portfolio generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
-      message: error instanceof Error ? error.message : 'Unknown error',
+      message,
     })
-    return NextResponse.json({ error: 'I couldn’t finish your portfolio just now. Please try again.' }, { status: 500 })
+    const gatewayBillingRequired = /AI Gateway requires a valid credit card on file/i.test(message)
+    return NextResponse.json({
+      error: gatewayBillingRequired
+        ? 'Portfolio generation is unavailable until AI Gateway billing is enabled for this team. Add a payment method in Vercel AI settings, then try again.'
+        : 'I couldn’t finish your portfolio just now. Please try again.',
+    }, { status: 500 })
   }
 }
