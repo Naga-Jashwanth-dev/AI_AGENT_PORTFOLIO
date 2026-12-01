@@ -786,8 +786,8 @@
   --login-text:#1c2028;
   --login-muted:#737c89;
   --login-border:#e1e6ee;
-  --login-accent:#2869bd;
-  --login-accent-soft:#edf4ff;
+  --login-accent:#476c52;
+  --login-accent-soft:#edf3ee;
   min-height:100dvh;
   display:flex;
   flex-direction:column;
