@@ -647,7 +647,7 @@ export function AgentWorkspace({ authBaseUrl }: { authBaseUrl?: string }) {
             <div className="agent-prompt-chips" aria-label="Suggested portfolio directions">{prompts.map((prompt) => <button key={prompt} type="button" onClick={() => { setNote(prompt); inputRef.current?.focus() }}>{prompt}<ArrowUp size={13} className="agent-prompt-arrow" /></button>)}</div>
 
             <form className="agent-composer" onSubmit={createPortfolio}>
-              {candidate && accountProfileData?.profile.isAdmin && <fieldset className="agent-template-picker" disabled={loading || isLoadingPortfolioTemplates || !availablePortfolioTemplates.length}>
+              {candidate && (accountProfileData?.profile.isAdmin || membershipData?.membership?.plan.allowPortfolioBuilder) && <fieldset className="agent-template-picker" disabled={loading || isLoadingPortfolioTemplates || !availablePortfolioTemplates.length}>
                 <legend>Choose a portfolio template</legend>
                 {isLoadingPortfolioTemplates ? <p role="status">Loading templates…</p>
                   : portfolioTemplateError ? <p role="alert">Portfolio templates could not be loaded.</p>

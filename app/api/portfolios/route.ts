@@ -138,9 +138,8 @@ export async function POST(request: Request) {
     if (membershipContext.isAdmin && !/^[a-z0-9][a-z0-9-]{0,79}$/.test(requestedTemplateCode)) {
       return NextResponse.json({ error: 'Choose a valid portfolio template.' }, { status: 400 })
     }
-    const selectedTemplate = membershipContext.isAdmin
-      ? availableTemplates.find((template) => template.code === requestedTemplateCode)
-      : availableTemplates[0]
+    const selectedTemplate = availableTemplates.find((template) => template.code === requestedTemplateCode)
+      ?? (membershipContext.isAdmin ? undefined : availableTemplates[0])
     if (!selectedTemplate) {
       return NextResponse.json({ error: 'That portfolio template is not available for your membership plan.' }, { status: 403 })
     }

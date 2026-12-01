@@ -23,7 +23,7 @@ export async function GET() {
     }
 
     const templates = await getPortfolioTemplatesForPlan(membership.membership.planCode)
-    return NextResponse.json({ templates: templates.slice(0, 1) }, { headers: { 'Cache-Control': 'private, no-store' } })
+    return NextResponse.json({ templates }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
     console.error('Portfolio templates could not be loaded:', error)
     return NextResponse.json({ error: 'Portfolio templates could not be loaded. Please try again.' }, { status: 500 })
