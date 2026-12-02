@@ -233,6 +233,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
   const models = getChatDocumentModels(membershipContext.isAdmin || Boolean(memberPlan?.allowAdvancedModels))
   if (models.length === 0) return new NextResponse('Document generation is not configured.', { status: 503 })
 
+  let documentReservationPeriod: string | undefined
+  let chatReservationPeriod: string | undefined
+  const releaseReservations = async () => {
+    const releases: Promise<unknown>[] = []
+    if (documentReservationPeriod) releases.push(releaseMonthlyUsage(current.account!.id, 'document_generations', documentReservationPeriod))
+    if (chatReservationPeriod) releases.push(releaseMonthlyUsage(current.account!.id, 'chat_messages', chatReservationPeriod))
+    documentReservationPeriod = undefined
+    chatReservationPeriod = undefined
+    await Promise.allSettled(releases)
+  }
+
   if (!membershipContext.isAdmin) {
     const planCode = memberPlan?.code ?? 'FREE'
     const documentLimit = memberPlan?.monthlyDocumentLimit ?? 0
@@ -240,11 +251,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
     if (!documentReservation.allowed) {
       return new NextResponse(getUsageLimitMessage(planCode, 'document generations', documentLimit), { status: 429 })
     }
+    documentReservationPeriod = documentReservation.periodStart
     const chatLimit = memberPlan?.monthlyChatLimit ?? 0
-    const chatReservation = await reserveMonthlyUsage(current.account.id, 'chat_messages', chatLimit)
-    if (!chatReservation.allowed) {
-      await releaseMonthlyUsage(current.account.id, 'document_generations')
-      return new NextResponse(getUsageLimitMessage(planCode, 'AI chat messages', chatLimit), { status: 429 })
+    try {
+      const chatReservation = await reserveMonthlyUsage(current.account.id, 'chat_messages', chatLimit)
+      if (!chatReservation.allowed) {
+        await releaseReservations()
+        return new NextResponse(getUsageLimitMessage(planCode, 'AI chat messages', chatLimit), { status: 429 })
+      }
+      chatReservationPeriod = chatReservation.periodStart
+    } catch (error) {
+      await releaseReservations()
+      throw error
     }
   }
 
@@ -258,24 +276,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
         attempt: index + 1,
         name: error instanceof Error ? error.name : 'UnknownError',
       })
-      if (request.signal.aborted) return new NextResponse(null, { status: 499 })
+      if (request.signal.aborted) {
+        await releaseReservations()
+        return new NextResponse(null, { status: 499 })
+      }
     }
   }
-  if (!generatedDocument) return new NextResponse('The document could not be restored. Please try again.', { status: 502 })
+  if (!generatedDocument) {
+    await releaseReservations()
+    return new NextResponse('The document could not be restored. Please try again.', { status: 502 })
+  }
 
   let uploadedDocumentUrl: string | undefined
   let replacementUrl: URL | undefined
   try {
-    const blob = await put(`ai-chat-documents/${record.userId}/${crypto.randomUUID()}-${generatedDocument.filename}`, generatedDocument.buffer, {
-      access: 'public',
+    const blob = await put(`ai-chat-documents/${record.userId}/${record.conversationId}/${record.id}/${generatedDocument.filename}`, generatedDocument.buffer, {
+      access: 'private',
       contentType: generatedDocument.contentType,
       addRandomSuffix: false,
     })
     uploadedDocumentUrl = blob.url
-    const blobCheck = await fetch(blob.url, { method: 'HEAD', cache: 'no-store' })
-    if (!blobCheck.ok) throw new Error('Recovered document could not be verified.')
 
-    const downloadUrl = record.format === 'pdf' ? blob.url : blob.downloadUrl
+    const downloadUrl = `/api/chat/document/file/${record.conversationId}/${record.id}`
     const actionLabel = record.format === 'pdf' ? 'Open' : 'Download'
     const updatedContent = record.content.replace(
       /\[[^\]]+\]\(https:\/\/[^)\s]+\)/,
@@ -296,10 +318,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ con
       .returning({ id: chatMessages.id })
     if (!updated) throw new Error('Stored document message could not be updated.')
 
-    replacementUrl = new URL(downloadUrl)
+    replacementUrl = new URL(downloadUrl, request.url)
     uploadedDocumentUrl = undefined
   } catch (error) {
     if (uploadedDocumentUrl) await del(uploadedDocumentUrl).catch(() => undefined)
+    await releaseReservations()
     console.error('Chat document recovery failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
     })

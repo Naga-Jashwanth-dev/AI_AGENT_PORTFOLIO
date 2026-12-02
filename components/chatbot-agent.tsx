@@ -305,7 +305,8 @@ export function ChatbotAgent({
       const message = caught instanceof Error ? caught.message : 'The assistant could not reply. Please try again.'
       if (isGeneratedOutputRequest && !submittedEditMessageId) {
         setPrompt(trimmedPrompt)
-        setError(`${message} Your prompt is back in the composer so you can edit or retry it.`)
+        setAttachment(submittedAttachment)
+        setError(`${message} Your prompt and attachment are back in the composer so you can edit or retry them.`)
         setMessages((current) => current.filter((item) => item.id !== userMessage.id && (item.content || item.role !== 'assistant')))
       } else if (submittedEditMessageId && message === 'This message is not available to edit.') {
         setEditingMessageId(null)
@@ -988,7 +989,7 @@ export function ChatbotAgent({
             {isSignedIn && isAdmin === false && membership && (!membership.plan.allowFileUploads || !membership.plan.allowAdvancedModels) && (
               <p className="chatbot-membership-note">Some AI tools require PRO or PREMIUM. <button type="button" onClick={onManageMembership}>View membership</button></p>
             )}
-            <p className="chatbot-disclaimer">AI CHATBOT can make mistakes. Messages and attached files are saved to chat history and sent to the AI service. Email sends, calendar events, and portfolio changes require your confirmation. Generated images and documents use public links; avoid including sensitive information.</p>
+            <p className="chatbot-disclaimer">AI CHATBOT can make mistakes. Messages and attached files are saved to chat history and sent to the AI service. Email sends, calendar events, and portfolio changes require your confirmation. Generated images may use public links; generated documents require your account to download.</p>
           </div>
           <dialog
             ref={shareDialogRef}

@@ -18,9 +18,7 @@ export type GeneratedChatDocument = {
 type ChatDocumentModel = ReturnType<typeof getChatGroqModels>[number] | ReturnType<typeof gateway>
 
 export function getChatDocumentModels(allowAdvancedModels = false): ChatDocumentModel[] {
-  return allowAdvancedModels
-    ? [...getChatGroqModels(true), gateway('openai/gpt-oss-20b')]
-    : [gateway('openai/gpt-oss-20b'), ...getChatGroqModels()]
+  return [...getChatGroqModels(allowAdvancedModels), gateway('openai/gpt-oss-20b')]
 }
 
 const titleSchema = z.string().trim().min(1).max(120)
@@ -84,6 +82,7 @@ async function generateDocumentContent(
     system: `${documentWriterSystem}\n\n${instructions}`,
     prompt: sourceText,
     maxOutputTokens: 9_000,
+    maxRetries: 0,
     abortSignal,
   })
 
@@ -317,6 +316,7 @@ async function createExcelDocument(sourceText: string, model: ChatDocumentModel,
     system: `${documentWriterSystem}\n\nCreate an informative, practical Excel workbook for the requested topic. Populate useful rows with relevant, non-personal factual information or a functional example; do not return an empty worksheet or blank rows. Use clear sheet names and concise column headers. Never invent personal values, precise statistics, or unsupported facts. Use formula cells only when helpful; formulas must use common worksheet functions and refer only to cells in the same workbook. Every formula cell must include a result value; use an empty string when no cached result is known. The title is row 1, headers are row 2, and data begins on row 3.`, 
     prompt: sourceText,
     maxOutputTokens: 9_000,
+    maxRetries: 0,
     abortSignal,
   })
 
@@ -400,6 +400,7 @@ async function createPowerPointDocument(sourceText: string, model: ChatDocumentM
     system: `${documentWriterSystem}\n\nCreate a substantial, presentation-ready PowerPoint deck about the requested topic. Provide a strong opening, a logical narrative, relevant supporting detail and examples, and a concise conclusion. Use enough slides to cover the subject clearly without repetition; keep each slide to 3–5 informative bullets, with no more than 220 characters per bullet. Do not include markdown formatting or unsupported statistics.`,
     prompt: sourceText,
     maxOutputTokens: 9_000,
+    maxRetries: 0,
     abortSignal,
   })
 

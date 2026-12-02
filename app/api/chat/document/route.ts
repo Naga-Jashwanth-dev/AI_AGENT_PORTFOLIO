@@ -142,6 +142,17 @@ export async function POST(request: Request) {
     `Current user request:\n${prompt}`,
   ].filter(Boolean).join('\n\n').slice(-20_000)
 
+  let documentReservationPeriod: string | undefined
+  let chatReservationPeriod: string | undefined
+  const releaseReservations = async () => {
+    const releases: Promise<unknown>[] = []
+    if (documentReservationPeriod) releases.push(releaseMonthlyUsage(userId, 'document_generations', documentReservationPeriod))
+    if (chatReservationPeriod) releases.push(releaseMonthlyUsage(userId, 'chat_messages', chatReservationPeriod))
+    documentReservationPeriod = undefined
+    chatReservationPeriod = undefined
+    await Promise.allSettled(releases)
+  }
+
   if (!membershipContext.isAdmin) {
     const planCode = memberPlan?.code ?? 'FREE'
     const documentLimit = memberPlan?.monthlyDocumentLimit ?? 0
@@ -149,11 +160,18 @@ export async function POST(request: Request) {
     if (!documentReservation.allowed) {
       return NextResponse.json({ error: getUsageLimitMessage(planCode, 'document generations', documentLimit) }, { status: 429 })
     }
+    documentReservationPeriod = documentReservation.periodStart
     const chatLimit = memberPlan?.monthlyChatLimit ?? 0
-    const chatReservation = await reserveMonthlyUsage(userId, 'chat_messages', chatLimit)
-    if (!chatReservation.allowed) {
-      await releaseMonthlyUsage(userId, 'document_generations')
-      return NextResponse.json({ error: getUsageLimitMessage(planCode, 'AI chat messages', chatLimit) }, { status: 429 })
+    try {
+      const chatReservation = await reserveMonthlyUsage(userId, 'chat_messages', chatLimit)
+      if (!chatReservation.allowed) {
+        await releaseReservations()
+        return NextResponse.json({ error: getUsageLimitMessage(planCode, 'AI chat messages', chatLimit) }, { status: 429 })
+      }
+      chatReservationPeriod = chatReservation.periodStart
+    } catch (error) {
+      await releaseReservations()
+      throw error
     }
   }
 
@@ -179,7 +197,10 @@ export async function POST(request: Request) {
           isRetryable: details.isRetryable,
           retryScheduled: retry,
         })
-        if (request.signal.aborted) return new NextResponse(null, { status: 499 })
+        if (request.signal.aborted) {
+          await releaseReservations()
+          return new NextResponse(null, { status: 499 })
+        }
         if (!retry) break
         await new Promise((resolve) => setTimeout(resolve, 250))
       }
@@ -189,29 +210,28 @@ export async function POST(request: Request) {
   }
 
   if (!generatedDocument) {
+    await releaseReservations()
     return NextResponse.json({ error: 'The document could not be generated. Please try again.' }, { status: 502 })
   }
 
   let uploadedDocumentUrl: string | undefined
   let messagePersisted = false
+  const activeConversationId = requestedConversationId ?? crypto.randomUUID()
+  const assistantMessageId = crypto.randomUUID()
   try {
-    const blob = await put(`ai-chat-documents/${userId}/${crypto.randomUUID()}-${generatedDocument.filename}`, generatedDocument.buffer, {
-      access: 'public',
+    const blob = await put(`ai-chat-documents/${userId}/${activeConversationId}/${assistantMessageId}/${generatedDocument.filename}`, generatedDocument.buffer, {
+      access: 'private',
       contentType: generatedDocument.contentType,
       addRandomSuffix: false,
     })
     uploadedDocumentUrl = blob.url
-    const blobCheck = await fetch(blob.url, { method: 'HEAD', cache: 'no-store' })
-    if (!blobCheck.ok) throw new Error('Uploaded document could not be verified.')
 
     const label = documentLabels[format]
-    const documentUrl = format === 'pdf' ? blob.url : blob.downloadUrl
+    const documentUrl = `/api/chat/document/file/${activeConversationId}/${assistantMessageId}`
     const actionLabel = format === 'pdf' ? 'Open' : 'Download'
     const content = `I created your ${label.toLowerCase()}.\n\n[${actionLabel} ${generatedDocument.filename}](${documentUrl})`
-    const assistantMessageId = crypto.randomUUID()
 
     const saved = await db.transaction(async (transaction) => {
-      let activeConversationId: string
       if (requestedConversationId) {
         const [updated] = await transaction
           .update(chatConversations)
@@ -219,14 +239,12 @@ export async function POST(request: Request) {
           .where(and(eq(chatConversations.id, requestedConversationId), eq(chatConversations.userId, userId)))
           .returning({ id: chatConversations.id })
         if (!updated) throw new Error('Conversation is no longer available.')
-        activeConversationId = updated.id
       } else {
         const [created] = await transaction
           .insert(chatConversations)
-          .values({ userId, title: prompt.slice(0, 90) })
+          .values({ id: activeConversationId, userId, title: prompt.slice(0, 90) })
           .returning({ id: chatConversations.id })
         if (!created) throw new Error('Conversation could not be created.')
-        activeConversationId = created.id
       }
 
       const [savedUserMessage] = await transaction.insert(chatMessages).values({
@@ -281,6 +299,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...saved, content })
   } catch (error) {
     if (uploadedDocumentUrl && !messagePersisted) await del(uploadedDocumentUrl).catch(() => undefined)
+    if (!messagePersisted) await releaseReservations()
     console.error('Chat document generation failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
     })
